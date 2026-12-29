@@ -20,6 +20,50 @@ const NAV_ITEMS = [
   { name: "availability", path: "/availability", label: "Availability" },
   { name: "rules", path: "/rules", label: "Rules" },
 ];
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const ITEM_LOGOS = {
+  PlayStation: "/logos/logo-playstation.png",
+  "Peloton treadmill": "/logos/logo-treadmill.png",
+  "Peloton bike": "/logos/logo-bike.png",
+  "Comfy corner": "/logos/logo-couch.png",
+};
+
+function pagePhoto(routeName) {
+  if (routeName === "bookings") return "/photos/beach-sunset.jpg";
+  if (routeName === "rules") return "/photos/redondo-beach.jpg";
+  if (routeName === "availability") return "";
+  return "/background.jpg?v=family";
+}
+
+function monthsForDays(days) {
+  if (!days.length) return [];
+  const open = new Set(days.map((day) => day.iso));
+  const start = new Date(`${days[0].iso}T00:00:00`);
+  const end = new Date(`${days[days.length - 1].iso}T00:00:00`);
+  const months = [];
+  let year = start.getFullYear();
+  let month = start.getMonth();
+  while (year < end.getFullYear() || (year === end.getFullYear() && month <= end.getMonth())) {
+    const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+    const count = new Date(year, month + 1, 0).getDate();
+    const cells = [];
+    for (let i = 0; i < firstWeekday; i += 1) cells.push(null);
+    for (let day = 1; day <= count; day += 1) {
+      const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      cells.push({ day, iso, open: open.has(iso) });
+    }
+    months.push({
+      title: new Date(year, month, 1).toLocaleString("en-US", { month: "long", year: "numeric" }),
+      cells,
+    });
+    month += 1;
+    if (month === 12) {
+      month = 0;
+      year += 1;
+    }
+  }
+  return months;
+}
 
 function readTheme() {
   try {
@@ -205,11 +249,13 @@ export default function App() {
         </div>
       </header>
 
-      <div className="stage">
-        <aside className="photo" aria-hidden="true">
-          <img src="/background.jpg?v=family" alt="" />
-        </aside>
-        <main>
+      <div className={route.name === "availability" ? "stage stage-plain" : "stage"}>
+        {pagePhoto(route.name) ? (
+          <aside className="photo" aria-hidden="true">
+            <img src={pagePhoto(route.name)} alt="" />
+          </aside>
+        ) : null}
+        <main className={route.name === "availability" ? "wide" : ""}>
           <Page
             route={route}
             me={me}
@@ -488,18 +534,25 @@ function BookingsPage({ me, go }) {
 
 function AvailabilityPage({ me, go }) {
   const [day, setDay] = useState("");
+  const [itemId, setItemId] = useState(null);
+  const [bookedOnly, setBookedOnly] = useState(false);
   const [page, setPage] = useState(null);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  function load(nextDay) {
+    return getAvailability(nextDay).then((data) => {
+      setPage(data);
+      if (!nextDay) setDay(data.day);
+      setItemId((current) => current || data.items[0]?.id || null);
+    });
+  }
 
   useEffect(() => {
     if (!me.member_name) return;
     setError("");
-    getAvailability(day)
-      .then((data) => {
-        setPage(data);
-        if (!day) setDay(data.day);
-      })
-      .catch((err) => setError(err.message));
+    setMessage("");
+    load(day).catch((err) => setError(err.message));
   }, [day, me.member_name]);
 
   if (!me.member_name) {
@@ -512,35 +565,85 @@ function AvailabilityPage({ me, go }) {
     return <section className="panel">Loading availability…</section>;
   }
 
+  const item = page.items.find((entry) => entry.id === itemId) || page.items[0];
+  const slots = bookedOnly ? item.slots.filter((slot) => slot.state === "taken") : item.slots;
+  const months = monthsForDays(page.days);
+
   return (
-    <section className="panel">
-      <h2>Availability</h2>
-      <p>See who has each session on {page.day_label}. Open times can still be booked from Home.</p>
-      <div className="day-pills">
-        {page.days.map((entry) => (
-          <button
-            key={entry.iso}
-            type="button"
-            className={entry.iso === page.day ? "active" : ""}
-            onClick={() => setDay(entry.iso)}
-          >
-            {entry.label}
-          </button>
-        ))}
-      </div>
-      {page.items.map((item) => (
-        <div className="availability-item" key={item.id}>
-          <div className="availability-head">
-            <h2>{item.name}</h2>
-            <button className="text-link" type="button" onClick={() => go(`/book/${item.id}/${page.day}`)}>
-              Book this item
-            </button>
+    <div className="availability-layout">
+      <aside className="availability-side">
+        <section className="panel compact">
+          <h2>Day</h2>
+          {months.map((month) => (
+            <div key={month.title}>
+              <p className="month-title">{month.title}</p>
+              <div className="calendar mini">
+                {WEEKDAYS.map((weekday) => (
+                  <div className="weekday" key={weekday}>
+                    {weekday}
+                  </div>
+                ))}
+                {month.cells.map((cell, index) =>
+                  cell ? (
+                    cell.open ? (
+                      <button
+                        key={cell.iso}
+                        className={cell.iso === page.day ? "day open selected" : "day open"}
+                        type="button"
+                        onClick={() => setDay(cell.iso)}
+                      >
+                        {cell.day}
+                      </button>
+                    ) : (
+                      <span className="day closed" key={cell.iso}>
+                        {cell.day}
+                      </span>
+                    )
+                  ) : (
+                    <span className="day empty" key={`${month.title}-empty-${index}`} />
+                  ),
+                )}
+              </div>
+            </div>
+          ))}
+        </section>
+        <section className="panel compact">
+          <h2>Item</h2>
+          <div className="item-checks">
+            {page.items.map((entry) => (
+              <label className={entry.id === item.id ? "item-check active" : "item-check"} key={entry.id}>
+                <input
+                  type="checkbox"
+                  checked={entry.id === item.id}
+                  onChange={() => setItemId(entry.id)}
+                />
+                <img src={ITEM_LOGOS[entry.name]} alt="" />
+                <span>{entry.name}</span>
+              </label>
+            ))}
           </div>
-          <div className="slots">
-            {item.slots.map((slot) => (
+          <label className="booked-only">
+            <input
+              type="checkbox"
+              checked={bookedOnly}
+              onChange={(event) => setBookedOnly(event.target.checked)}
+            />
+            Show booked times only
+          </label>
+        </section>
+      </aside>
+      <section className="panel">
+        <h2>{item.name}</h2>
+        <p>
+          {page.day_label}. Open times can be booked here. Taken times show who has them.
+        </p>
+        {message ? <p className="error">{message}</p> : null}
+        <div className="slots">
+          {slots.length ? (
+            slots.map((slot) => (
               <div
                 className={`slot ${slot.state}${slot.high_demand ? " high-demand" : ""}`}
-                key={`${item.id}-${slot.start}`}
+                key={slot.start}
               >
                 <div className="slot-copy">
                   <div className="slot-title">
@@ -549,12 +652,35 @@ function AvailabilityPage({ me, go }) {
                   </div>
                   <span>{slot.detail}</span>
                 </div>
+                {slot.state === "free" ? (
+                  <button
+                    className="primary"
+                    type="button"
+                    onClick={async () => {
+                      setMessage("");
+                      try {
+                        await bookSession(item.id, page.day, slot.start);
+                        await load(page.day);
+                      } catch (err) {
+                        setMessage(err.message);
+                        await load(page.day);
+                      }
+                    }}
+                  >
+                    Book
+                  </button>
+                ) : null}
               </div>
-            ))}
-          </div>
+            ))
+          ) : (
+            <p>Nothing is booked for this item on this day.</p>
+          )}
         </div>
-      ))}
-    </section>
+        <button className="text-link" type="button" onClick={() => go(`/book/${item.id}/${page.day}`)}>
+          Open the booking page
+        </button>
+      </section>
+    </div>
   );
 }
 

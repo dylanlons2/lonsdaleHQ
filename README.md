@@ -29,7 +29,7 @@ cd ..
 10. The top row has Home, My bookings, Availability, and Rules.
 11. On Home, open an item card. Then pick a day and book a time. PlayStation and Comfy corner sessions are 2 hours. Peloton bike and treadmill sessions are 1 hour.
 12. My bookings lists your upcoming sessions. Open one to see that day, or cancel it there.
-13. Availability shows who has each session, including other people's bookings.
+13. Availability has a calendar on the left, item checkboxes under it, and that item's times on the right. Taken times show who booked them.
 14. Rules explains high demand and the other booking rules. A blue High demand label means that hour is busy. Booking it means you cannot book that same item again that day.
 15. Stop the site with Ctrl+C.
 

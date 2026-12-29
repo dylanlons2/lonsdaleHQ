@@ -443,9 +443,27 @@ function NeedProfile() {
 }
 
 function HomePage({ me, go, startAccount }) {
+  if (!me.logged_in) {
+    return (
+      <section className="landing-panel">
+        <p className="landing-brand">LonsdaleHQ</p>
+        <h2>Welcome</h2>
+        <p>
+          This is the family booking site for the PlayStation, Peloton bike, Peloton
+          treadmill, and Comfy corner.
+        </p>
+        <p>Choose your name to log in. The first time, you make your own password.</p>
+        <button className="primary" type="button" onClick={() => startAccount(null)}>
+          Log in
+        </button>
+      </section>
+    );
+  }
+
   return (
     <>
       <section className="welcome">
+        <p className="landing-brand">LonsdaleHQ</p>
         {me.member_name ? (
           <h2>Welcome, {me.member_name}</h2>
         ) : (
@@ -453,15 +471,7 @@ function HomePage({ me, go, startAccount }) {
         )}
       </section>
 
-      {!me.logged_in ? (
-        <section className="start">
-          <h2>Log in to get started</h2>
-          <p>Choose your name. The first time, you make your own password. After that, you enter it to log in or switch accounts.</p>
-          <button className="primary" type="button" onClick={() => startAccount(null)}>
-            Log in
-          </button>
-        </section>
-      ) : !me.member_name ? (
+      {!me.member_name ? (
         <NeedProfile />
       ) : (
         <>

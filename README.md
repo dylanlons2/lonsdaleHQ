@@ -23,7 +23,7 @@ cd ..
 4. Open `http://127.0.0.1:5000` in a browser.
 5. The first time someone opens their name, they make their own password.
 6. Later logins, and switching to another name, ask for that person's password.
-7. The homepage says log in to get started.
+7. The logged-out welcome page shows the LonsdaleHQ name, a short note about the shared items, and a Log in button.
 8. Use the name menu in the top right to switch accounts. The other person has to enter their password.
 9. Use Dark mode in the top right if you want a darker screen. The site remembers that choice. Dark mode keeps the British racing green buttons.
 10. The top row has Home, My bookings, Availability, and Rules.

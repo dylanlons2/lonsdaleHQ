@@ -36,29 +36,38 @@ def get_db():
 def init_db():
     connection = get_db()
     connection.executescript((ROOT / "schema.sql").read_text())
+    columns = {row[1] for row in connection.execute("PRAGMA table_info(members)")}
+    if "password_hash" not in columns:
+        connection.execute("ALTER TABLE members ADD COLUMN password_hash TEXT")
     connection.executescript((ROOT / "seed.sql").read_text())
     connection.commit()
     connection.close()
 
 
-def password_hash():
+def find_member(member_id):
     connection = get_db()
-    row = connection.execute(
-        "SELECT value FROM settings WHERE key = ?",
-        ("password_hash",),
+    member = connection.execute(
+        "SELECT id, name, password_hash FROM members WHERE id = ?",
+        (member_id,),
     ).fetchone()
     connection.close()
-    return None if row is None else row["value"]
+    return member
 
 
-def save_password(password):
-    connection = get_db()
-    connection.execute(
-        "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
-        ("password_hash", generate_password_hash(password)),
-    )
-    connection.commit()
-    connection.close()
+def sign_in(member):
+    session.clear()
+    session["logged_in"] = True
+    session["member_id"] = member["id"]
+    session["member_name"] = member["name"]
+
+
+def current_member():
+    if not session.get("logged_in") or not session.get("member_id"):
+        return None
+    member = find_member(session.get("member_id"))
+    if member is None or not member["password_hash"]:
+        return None
+    return member
 
 
 @app.before_request
@@ -199,20 +208,14 @@ def lookup_item(item_id):
 
 
 def login_error():
-    if password_hash() is None:
-        return jsonify({"error": "Set the family password first."}), 401
-    if not session.get("logged_in"):
+    if current_member() is None:
+        session.clear()
         return jsonify({"error": "Log in first."}), 401
     return None
 
 
 def booking_error():
-    blocked = login_error()
-    if blocked:
-        return blocked
-    if not session.get("member_id"):
-        return jsonify({"error": "Choose your profile first."}), 403
-    return None
+    return login_error()
 
 
 def slot_rows(item_id, item_name, member_id, day):
@@ -281,17 +284,28 @@ def slot_rows(item_id, item_name, member_id, day):
 
 @app.get("/api/me")
 def api_me():
+    member = current_member()
+    if session.get("logged_in") and member is None:
+        session.clear()
     connection = get_db()
-    members = connection.execute("SELECT id, name FROM members ORDER BY id").fetchall()
+    members = connection.execute(
+        "SELECT id, name, password_hash FROM members ORDER BY id"
+    ).fetchall()
     items = connection.execute("SELECT id, name FROM items ORDER BY id").fetchall()
     connection.close()
     return jsonify(
         {
-            "needs_setup": password_hash() is None,
-            "logged_in": bool(session.get("logged_in")),
-            "member_id": session.get("member_id"),
-            "member_name": session.get("member_name"),
-            "members": [{"id": row["id"], "name": row["name"]} for row in members],
+            "logged_in": member is not None,
+            "member_id": None if member is None else member["id"],
+            "member_name": None if member is None else member["name"],
+            "members": [
+                {
+                    "id": row["id"],
+                    "name": row["name"],
+                    "needs_password": row["password_hash"] is None,
+                }
+                for row in members
+            ],
             "items": [item_payload(row) for row in items],
         }
     )
@@ -299,25 +313,44 @@ def api_me():
 
 @app.post("/api/setup")
 def api_setup():
-    if password_hash() is not None:
-        return jsonify({"error": "The family password is already set."}), 400
-    password = (request.get_json(silent=True) or {}).get("password", "")
+    payload = request.get_json(silent=True) or {}
+    member = find_member(payload.get("member_id"))
+    password = payload.get("password", "")
+    confirm = payload.get("confirm", "")
+    if member is None:
+        return jsonify({"error": "That profile was not found."}), 404
+    if member["password_hash"]:
+        return jsonify({"error": "That account already has a password."}), 400
     if len(password) < 8:
         return jsonify({"error": "Use at least 8 characters."}), 400
-    save_password(password)
-    session["logged_in"] = True
-    return jsonify({"ok": True})
+    if password != confirm:
+        return jsonify({"error": "Those passwords do not match."}), 400
+    connection = get_db()
+    cursor = connection.execute(
+        "UPDATE members SET password_hash = ? WHERE id = ? AND password_hash IS NULL",
+        (generate_password_hash(password), member["id"]),
+    )
+    connection.commit()
+    connection.close()
+    if cursor.rowcount != 1:
+        return jsonify({"error": "That account already has a password."}), 400
+    saved = find_member(member["id"])
+    sign_in(saved)
+    return jsonify({"ok": True, "member_id": saved["id"], "member_name": saved["name"]})
 
 
 @app.post("/api/login")
 def api_login():
-    if password_hash() is None:
-        return jsonify({"error": "Set the family password first."}), 400
-    password = (request.get_json(silent=True) or {}).get("password", "")
-    stored = password_hash()
-    if stored and check_password_hash(stored, password):
-        session["logged_in"] = True
-        return jsonify({"ok": True})
+    payload = request.get_json(silent=True) or {}
+    member = find_member(payload.get("member_id"))
+    password = payload.get("password", "")
+    if member is None:
+        return jsonify({"error": "That profile was not found."}), 404
+    if not member["password_hash"]:
+        return jsonify({"error": "Set a password for this account first."}), 400
+    if check_password_hash(member["password_hash"], password):
+        sign_in(member)
+        return jsonify({"ok": True, "member_id": member["id"], "member_name": member["name"]})
     return jsonify({"error": "That password is not right."}), 401
 
 
@@ -329,21 +362,7 @@ def api_logout():
 
 @app.post("/api/profile")
 def api_profile():
-    blocked = login_error()
-    if blocked:
-        return blocked
-    member_id = (request.get_json(silent=True) or {}).get("member_id")
-    connection = get_db()
-    member = connection.execute(
-        "SELECT id, name FROM members WHERE id = ?",
-        (member_id,),
-    ).fetchone()
-    connection.close()
-    if member is None:
-        return jsonify({"error": "That profile was not found."}), 404
-    session["member_id"] = member["id"]
-    session["member_name"] = member["name"]
-    return jsonify({"ok": True, "member_id": member["id"], "member_name": member["name"]})
+    return jsonify({"error": "Enter that person's password to switch accounts."}), 403
 
 
 @app.get("/api/bookings")

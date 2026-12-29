@@ -35,6 +35,7 @@
   --soft: #fbfaf7;
   --accent: #1f4d3a;
   --accent-soft: #e7f0eb;
+  --link: #1f4d3a;
   --header: rgba(247, 244, 239, 0.92);
   --nav-active: #ffffff;
   --photo: #ddd6cb;
@@ -45,18 +46,19 @@
 }
 
 :root[data-theme="dark"] {
-  --ink: #f4efe8;
-  --muted: #b7aea3;
-  --line: #3c3631;
-  --paper: #161412;
-  --card: #221f1c;
-  --soft: #2a2622;
-  --accent: #8fc4a8;
-  --accent-soft: #24362d;
-  --header: rgba(22, 20, 18, 0.94);
-  --nav-active: #2c2824;
-  --photo: #2a2622;
-  --closed: #a89f94;
+  --ink: #f3efe8;
+  --muted: #b7b1a6;
+  --line: #314038;
+  --paper: #101614;
+  --card: #18211c;
+  --soft: #1e2923;
+  --accent: #1f4d3a;
+  --accent-soft: #1c3329;
+  --link: #d5e6dc;
+  --header: rgba(16, 22, 20, 0.94);
+  --nav-active: #24332c;
+  --photo: #1a2420;
+  --closed: #9aa89f;
   --demand: #7eafef;
   --shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
   color-scheme: dark;
@@ -160,7 +162,7 @@ input {
   border: 0;
   border-radius: 999px;
   padding: 0.55rem 0.95rem;
-  background: var(--ink);
+  background: var(--accent);
   font-weight: 600;
 }
 
@@ -228,8 +230,23 @@ main {
   padding: 2.2rem 1.6rem 2.8rem;
 }
 
-.stage-plain {
+.stage-art {
   grid-template-columns: 1fr;
+  background-color: var(--photo);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.stage-art main {
+  min-height: calc(100vh - 4.2rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.stage-availability main {
+  justify-content: flex-start;
 }
 
 main.wide {
@@ -477,9 +494,16 @@ button.secondary {
   background: none;
   border: 0;
   padding: 0;
-  color: var(--accent);
+  color: var(--link);
   cursor: pointer;
   font-weight: 600;
+}
+
+.name-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin-top: 1rem;
 }
 
 .calendar {
@@ -585,18 +609,6 @@ button.secondary {
   box-shadow: inset 3px 0 0 var(--demand);
 }
 
-:root[data-theme="dark"] .primary,
-:root[data-theme="dark"] button.primary,
-:root[data-theme="dark"] .day.open {
-  color: #102018;
-}
-
-:root[data-theme="dark"] .profile-button,
-:root[data-theme="dark"] .login-link {
-  background: #f4efe8;
-  color: #161412;
-}
-
 .slot.taken,
 .slot.closed {
   background: var(--card);
@@ -637,10 +649,6 @@ button.secondary {
 .day-pills button.active {
   background: var(--accent);
   border-color: var(--accent);
-  color: #102018;
-}
-
-:root:not([data-theme="dark"]) .day-pills button.active {
   color: white;
 }
 

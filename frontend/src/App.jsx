@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import {
   bookSession,
   cancelBooking,
-  chooseProfile,
   getAvailability,
   getBookings,
   getCalendar,
@@ -28,11 +27,19 @@ const ITEM_LOGOS = {
   "Comfy corner": "/logos/logo-couch.png",
 };
 
-function pagePhoto(routeName) {
-  if (routeName === "bookings") return "/photos/beach-sunset.jpg";
-  if (routeName === "rules") return "/photos/redondo-beach.jpg";
-  if (routeName === "availability") return "";
-  return "/background.jpg?v=family";
+function shownPage(route, me) {
+  if (route.name === "rules") return "rules";
+  if (route.name === "login" || route.name === "setup" || (!me.logged_in && route.name !== "home")) {
+    return "login";
+  }
+  return route.name;
+}
+
+function pageArtwork(pageName) {
+  if (pageName === "bookings") return "/photos/topo-bookings.jpg";
+  if (pageName === "rules") return "/photos/topo-rules.jpg";
+  if (pageName === "availability") return "/photos/topo-availability.jpg";
+  return "";
 }
 
 function monthsForDays(days) {
@@ -131,6 +138,7 @@ export default function App() {
   const [loadError, setLoadError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState(readTheme);
+  const [pendingMemberId, setPendingMemberId] = useState(null);
 
   async function refreshMe() {
     const next = await getMe();
@@ -162,13 +170,20 @@ export default function App() {
   }
 
   async function afterAuth() {
+    setPendingMemberId(null);
     await refreshMe();
     go("/");
   }
 
+  function startAccount(memberId) {
+    setPendingMemberId(memberId || null);
+    setMenuOpen(false);
+    go("/login");
+  }
+
   function openNav(item) {
     if (item.name !== "home" && item.name !== "rules" && !me.logged_in) {
-      go("/login");
+      startAccount(null);
       return;
     }
     go(item.path);
@@ -217,10 +232,12 @@ export default function App() {
                         key={member.id}
                         type="button"
                         className={member.id === me.member_id ? "active" : ""}
-                        onClick={async () => {
-                          await chooseProfile(member.id);
-                          await refreshMe();
-                          setMenuOpen(false);
+                        onClick={() => {
+                          if (member.id === me.member_id) {
+                            setMenuOpen(false);
+                            return;
+                          }
+                          startAccount(member.id);
                         }}
                       >
                         {member.name}
@@ -241,7 +258,7 @@ export default function App() {
                 ) : null}
               </>
             ) : (
-              <button className="login-link" type="button" onClick={() => go("/login")}>
+              <button className="login-link" type="button" onClick={() => startAccount(null)}>
                 Log in
               </button>
             )}
@@ -249,19 +266,28 @@ export default function App() {
         </div>
       </header>
 
-      <div className={route.name === "availability" ? "stage stage-plain" : "stage"}>
-        {pagePhoto(route.name) ? (
+      <div
+        className={pageArtwork(shownPage(route, me)) ? `stage stage-art stage-${shownPage(route, me)}` : "stage"}
+        style={
+          pageArtwork(shownPage(route, me))
+            ? { backgroundImage: `url("${pageArtwork(shownPage(route, me))}")` }
+            : undefined
+        }
+      >
+        {pageArtwork(shownPage(route, me)) ? null : (
           <aside className="photo" aria-hidden="true">
-            <img src={pagePhoto(route.name)} alt="" />
+            <img src="/background.jpg?v=family" alt="" />
           </aside>
-        ) : null}
-        <main className={route.name === "availability" ? "wide" : ""}>
+        )}
+        <main className={shownPage(route, me) === "availability" ? "wide" : ""}>
           <Page
             route={route}
             me={me}
             go={go}
             refreshMe={refreshMe}
             afterAuth={afterAuth}
+            pendingMemberId={pendingMemberId}
+            startAccount={startAccount}
           />
         </main>
       </div>
@@ -269,31 +295,22 @@ export default function App() {
   );
 }
 
-function Page({ route, me, go, refreshMe, afterAuth }) {
-  if (me.needs_setup && route.name !== "setup") {
-    return <SetupPage afterAuth={afterAuth} />;
-  }
-  if (route.name === "setup") {
-    return me.needs_setup ? (
-      <SetupPage afterAuth={afterAuth} />
-    ) : (
-      <LoginPage afterAuth={afterAuth} />
-    );
-  }
+function Page({ route, me, go, refreshMe, afterAuth, pendingMemberId, startAccount }) {
   if (route.name === "rules") {
     return <RulesPage />;
   }
-  if (route.name === "login" || !me.logged_in) {
-    if ((route.name === "home" || route.name === "rules") && !me.logged_in && !me.needs_setup) {
-      return route.name === "rules" ? <RulesPage /> : <HomePage me={me} go={go} />;
-    }
-    if (!me.logged_in) {
-      return me.needs_setup ? (
-        <SetupPage afterAuth={afterAuth} />
-      ) : (
-        <LoginPage afterAuth={afterAuth} />
-      );
-    }
+  if (route.name === "login" || route.name === "setup" || (!me.logged_in && route.name !== "home")) {
+    return (
+      <LoginPage
+        me={me}
+        pendingMemberId={pendingMemberId}
+        afterAuth={afterAuth}
+        startAccount={startAccount}
+      />
+    );
+  }
+  if (!me.logged_in && route.name === "home") {
+    return <HomePage me={me} go={go} startAccount={startAccount} />;
   }
   if (route.name === "bookings") {
     return <BookingsPage me={me} go={go} />;
@@ -307,80 +324,99 @@ function Page({ route, me, go, refreshMe, afterAuth }) {
   if (route.name === "day") {
     return <DayPage itemId={route.itemId} day={route.day} me={me} go={go} />;
   }
-  return <HomePage me={me} go={go} refreshMe={refreshMe} />;
+  return <HomePage me={me} go={go} refreshMe={refreshMe} startAccount={startAccount} />;
 }
 
-function SetupPage({ afterAuth }) {
+function LoginPage({ me, pendingMemberId, afterAuth, startAccount }) {
+  const selected = me.members.find((member) => member.id === pendingMemberId) || null;
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    setPassword("");
+    setConfirm("");
+    setError("");
+  }, [pendingMemberId]);
 
   async function onSubmit(event) {
     event.preventDefault();
+    if (!selected) return;
     setError("");
     try {
-      await setupPassword(password);
+      if (selected.needs_password) {
+        await setupPassword(selected.id, password, confirm);
+      } else {
+        await login(selected.id, password);
+      }
       await afterAuth();
     } catch (err) {
       setError(err.message);
     }
   }
 
-  return (
-    <section className="panel">
-      <h2>Set the family password</h2>
-      <p>Everyone will type this same password to get in.</p>
-      {error ? <p className="error">{error}</p> : null}
-      <form onSubmit={onSubmit}>
-        <label htmlFor="password">Family password</label>
-        <input
-          id="password"
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          required
-        />
-        <button className="primary" type="submit">
-          Save password
-        </button>
-      </form>
-    </section>
-  );
-}
-
-function LoginPage({ afterAuth }) {
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-
-  async function onSubmit(event) {
-    event.preventDefault();
-    setError("");
-    try {
-      await login(password);
-      await afterAuth();
-    } catch (err) {
-      setError(err.message);
-    }
+  if (!selected) {
+    return (
+      <section className="panel">
+        <h2>Choose your name</h2>
+        <p>Each person uses their own password. The first time you open an account, you make that password.</p>
+        <div className="name-grid">
+          {me.members.map((member) => (
+            <button
+              key={member.id}
+              className="option-card"
+              type="button"
+              onClick={() => startAccount(member.id)}
+            >
+              <span>{member.name}</span>
+              <small>{member.needs_password ? "Make a password" : "Enter password"}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+    );
   }
 
   return (
     <section className="panel">
-      <h2>Log in to get started</h2>
-      <p>Enter the family password.</p>
+      <h2>{selected.needs_password ? `Make ${selected.name}'s password` : `Log in as ${selected.name}`}</h2>
+      <p>
+        {selected.needs_password
+          ? "This password is only for this account. Use at least 8 characters."
+          : "Enter this account's password to continue."}
+      </p>
       {error ? <p className="error">{error}</p> : null}
       <form onSubmit={onSubmit}>
-        <label htmlFor="password">Family password</label>
+        <label htmlFor="password">Password</label>
         <input
           id="password"
           type="password"
-          autoComplete="current-password"
+          autoComplete={selected.needs_password ? "new-password" : "current-password"}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           required
         />
-        <button className="primary" type="submit">
-          Enter
-        </button>
+        {selected.needs_password ? (
+          <>
+            <label htmlFor="confirm">Confirm password</label>
+            <input
+              id="confirm"
+              type="password"
+              autoComplete="new-password"
+              value={confirm}
+              onChange={(event) => setConfirm(event.target.value)}
+              required
+            />
+          </>
+        ) : null}
+        <div className="home-links">
+          <button className="primary" type="submit">
+            {selected.needs_password ? "Save password" : "Enter"}
+          </button>
+          <button className="secondary" type="button" onClick={() => startAccount(null)}>
+            Choose a different name
+          </button>
+        </div>
       </form>
     </section>
   );
@@ -395,14 +431,12 @@ function NeedProfile() {
   );
 }
 
-function HomePage({ me, go }) {
+function HomePage({ me, go, startAccount }) {
   return (
     <>
       <section className="welcome">
         {me.member_name ? (
           <h2>Welcome, {me.member_name}</h2>
-        ) : me.logged_in ? (
-          <h2>Choose your profile</h2>
         ) : (
           <h2>Welcome</h2>
         )}
@@ -411,8 +445,8 @@ function HomePage({ me, go }) {
       {!me.logged_in ? (
         <section className="start">
           <h2>Log in to get started</h2>
-          <p>Enter the family password, then choose your profile in the top right.</p>
-          <button className="primary" type="button" onClick={() => go("/login")}>
+          <p>Choose your name. The first time, you make your own password. After that, you enter it to log in or switch accounts.</p>
+          <button className="primary" type="button" onClick={() => startAccount(null)}>
             Log in
           </button>
         </section>
@@ -692,7 +726,7 @@ function RulesPage() {
       <h3>Sessions</h3>
       <p>The day runs from 6:00 AM to midnight. PlayStation and Comfy corner sessions are 2 hours. Peloton bike and treadmill sessions are 1 hour.</p>
       <h3>Who can book</h3>
-      <p>Only one person can use an item at a time. You can cancel your own booking at any time.</p>
+      <p>Each person has their own password. Only one person can use an item at a time. You can cancel your own booking at any time. Switching to someone else's account needs their password.</p>
       <h3>When you can book</h3>
       <p>A session can be booked only if it starts at least 2 hours from now. You can book today and the next 7 days.</p>
       <h3>Daily limit</h3>

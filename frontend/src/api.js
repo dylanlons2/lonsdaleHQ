@@ -18,29 +18,22 @@ export function getMe() {
   return request("/api/me");
 }
 
-export function setupPassword(password) {
+export function setupPassword(memberId, password, confirm) {
   return request("/api/setup", {
     method: "POST",
-    body: JSON.stringify({ password }),
+    body: JSON.stringify({ member_id: memberId, password, confirm }),
   });
 }
 
-export function login(password) {
+export function login(memberId, password) {
   return request("/api/login", {
     method: "POST",
-    body: JSON.stringify({ password }),
+    body: JSON.stringify({ member_id: memberId, password }),
   });
 }
 
 export function logout() {
   return request("/api/logout", { method: "POST", body: "{}" });
-}
-
-export function chooseProfile(memberId) {
-  return request("/api/profile", {
-    method: "POST",
-    body: JSON.stringify({ member_id: memberId }),
-  });
 }
 
 export function getBookings() {

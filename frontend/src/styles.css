@@ -1,0 +1,503 @@
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/jakarta-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/jakarta-500.ttf") format("truetype");
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/jakarta-600.ttf") format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/jakarta-700.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+:root {
+  --ink: #1c1917;
+  --muted: #6f675f;
+  --line: #e6e0d6;
+  --paper: #f7f4ef;
+  --card: #ffffff;
+  --accent: #1f4d3a;
+  --accent-soft: #e7f0eb;
+  --shadow: 0 18px 40px rgba(28, 25, 23, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.site-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.9rem 1.4rem;
+  background: rgba(247, 244, 239, 0.92);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.brand {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  cursor: pointer;
+}
+
+.nav {
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.nav button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 0.45rem 0.75rem;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.nav button:hover,
+.nav button.active {
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 1px 0 rgba(28, 25, 23, 0.04);
+}
+
+.profile {
+  position: relative;
+}
+
+.profile-button,
+.login-link {
+  cursor: pointer;
+  color: white;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.55rem 0.95rem;
+  background: var(--ink);
+  font-weight: 600;
+}
+
+.profile-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.55rem);
+  min-width: 12.5rem;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 0.4rem;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.profile-menu button {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  border-radius: 12px;
+  padding: 0.7rem 0.75rem;
+  cursor: pointer;
+}
+
+.profile-menu button.active {
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.menu-logout {
+  color: var(--muted);
+}
+
+.stage {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(280px, 0.9fr) minmax(360px, 1.1fr);
+  align-items: start;
+  min-height: calc(100vh - 4.2rem);
+}
+
+.photo {
+  position: sticky;
+  top: 4.35rem;
+  height: calc(100vh - 4.35rem);
+  overflow: hidden;
+  background: #ddd6cb;
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+}
+
+main {
+  width: min(42rem, 100%);
+  margin: 0 auto;
+  padding: 2.2rem 1.6rem 2.8rem;
+}
+
+.welcome {
+  margin: 0 0 1.4rem;
+}
+
+.welcome h2 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1.05;
+}
+
+.start,
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  padding: 1.4rem;
+  margin-bottom: 1rem;
+}
+
+.start h2,
+.panel h2 {
+  margin: 0 0 0.8rem;
+  letter-spacing: -0.04em;
+  font-size: 1.25rem;
+}
+
+.panel h2 + h2,
+.panel .calendar + h2 {
+  margin-top: 1.2rem;
+}
+
+.option-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.option-card {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1.05rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fbfaf7;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.option-card span {
+  font-weight: 650;
+}
+
+.option-card small {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.option-card:hover {
+  border-color: #cfc6b8;
+  background: white;
+}
+
+.booking-list {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.booking-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.booking-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.85rem;
+  min-width: 0;
+  width: 100%;
+  padding: 0.35rem 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.booking-open strong {
+  flex: 1 1 8.5rem;
+}
+
+.booking-open span {
+  color: var(--muted);
+}
+
+.booking-row:first-child {
+  border-top: 0;
+  padding-top: 0.2rem;
+}
+
+p,
+label {
+  line-height: 1.55;
+  font-size: 0.98rem;
+  color: var(--ink);
+}
+
+.panel p,
+.start p {
+  color: var(--muted);
+}
+
+form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+input[type="password"] {
+  width: 100%;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fbfaf7;
+  color: var(--ink);
+}
+
+.primary,
+button.primary {
+  justify-self: start;
+  display: inline-block;
+  padding: 0.78rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.7rem 1rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.text-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.35rem;
+  margin: 0.4rem 0 1.1rem;
+}
+
+.weekday,
+.day {
+  text-align: center;
+  padding: 0.7rem 0.15rem;
+}
+
+.weekday {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.day {
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+}
+
+.day.open {
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.day.closed,
+.day.empty {
+  color: #b3aba2;
+}
+
+.slots {
+  display: grid;
+  gap: 0.65rem;
+  margin: 1rem 0;
+}
+
+.slot {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.95rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fbfaf7;
+}
+
+.slot-copy {
+  min-width: 0;
+}
+
+.slot-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.6rem;
+}
+
+.slot-title strong {
+  white-space: nowrap;
+}
+
+.slot span {
+  display: block;
+  color: var(--muted);
+}
+
+.slot .demand {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  background: #1d4f91;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.info {
+  margin: 0.4rem 0 0.2rem;
+}
+
+.info summary {
+  cursor: pointer;
+  color: #1d4f91;
+  font-weight: 600;
+}
+
+.slot.high-demand {
+  box-shadow: inset 3px 0 0 #1d4f91;
+}
+
+.slot.taken,
+.slot.closed {
+  background: white;
+}
+
+.error {
+  color: #9b2c2c;
+}
+
+@media (max-width: 900px) {
+  .site-header {
+    grid-template-columns: 1fr auto;
+  }
+
+  .nav {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    order: 3;
+  }
+
+  .stage {
+    grid-template-columns: 1fr;
+  }
+
+  .photo {
+    position: relative;
+    top: 0;
+    height: 220px;
+  }
+
+  main {
+    padding: 1.4rem 1rem 2rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .option-grid,
+  .booking-row {
+    grid-template-columns: 1fr;
+  }
+
+  .booking-row .secondary {
+    justify-self: start;
+  }
+}

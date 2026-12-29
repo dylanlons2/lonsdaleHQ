@@ -1,0 +1,361 @@
+:root {
+  --racing-green: #004225;
+  --racing-green-dark: #06281a;
+  --cream: #f7f3ea;
+  --card: rgba(255, 252, 246, 0.88);
+  --line: rgba(255, 255, 255, 0.45);
+  --text: #163226;
+  --muted: #5d6b63;
+  --shadow: 0 18px 50px rgba(0, 20, 12, 0.22);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  background:
+    linear-gradient(180deg, rgba(4, 24, 16, 0.18), rgba(4, 24, 16, 0.42)),
+    url("redondo-beach.jpg") center / cover no-repeat fixed;
+  color: var(--text);
+}
+
+.site-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1.4rem;
+  background: rgba(6, 40, 26, 0.72);
+  backdrop-filter: blur(16px);
+  color: var(--cream);
+}
+
+.brand {
+  color: var(--cream);
+  text-decoration: none;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.profile details {
+  position: relative;
+}
+
+.profile summary,
+.login-link {
+  cursor: pointer;
+  color: var(--cream);
+  list-style: none;
+  border: 1px solid rgba(247, 243, 234, 0.45);
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  background: rgba(255, 255, 255, 0.08);
+  text-decoration: none;
+}
+
+.profile summary::-webkit-details-marker {
+  display: none;
+}
+
+.profile-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  min-width: 12rem;
+  background: #fffdf8;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  padding: 0.45rem;
+  z-index: 2;
+}
+
+.profile-menu form {
+  margin: 0;
+}
+
+.profile-menu button {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: var(--text);
+  border-radius: 10px;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 5.25rem 1fr;
+  min-height: calc(100vh - 4rem);
+}
+
+.tabs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 1rem 0.55rem;
+  background: rgba(6, 40, 26, 0.55);
+  backdrop-filter: blur(16px);
+}
+
+.tabs a {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 16px;
+}
+
+.tabs img {
+  width: 28px;
+  height: 28px;
+}
+
+.tabs a:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+main {
+  width: min(40rem, calc(100% - 5rem));
+  margin: 0 auto;
+  padding: 2rem 0 2.5rem;
+}
+
+.welcome {
+  text-align: center;
+  margin: 0.4rem 0 1.4rem;
+}
+
+.welcome h2 {
+  margin: 0;
+  color: white;
+  font-size: 2.6rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  text-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.start,
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px);
+  padding: 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.start h2,
+.panel h2 {
+  margin-top: 0;
+  letter-spacing: -0.03em;
+}
+
+.option-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.option-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: 16px;
+  background: var(--racing-green);
+  color: var(--cream);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.option-card img {
+  width: 28px;
+  height: 28px;
+}
+
+.booking-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.booking-row {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.85rem 1rem;
+  border-radius: 16px;
+  background: white;
+}
+
+.booking-row span {
+  color: var(--muted);
+}
+
+p,
+label {
+  line-height: 1.55;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+input[type="password"] {
+  width: 100%;
+  padding: 0.85rem 0.95rem;
+  border: 1px solid #d7d0c4;
+  border-radius: 14px;
+  background: white;
+  color: var(--text);
+  font: inherit;
+}
+
+button,
+.button-link {
+  justify-self: start;
+  display: inline-block;
+  padding: 0.75rem 1.15rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--racing-green);
+  color: var(--cream);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--racing-green);
+  border: 1px solid var(--racing-green);
+}
+
+a {
+  color: var(--racing-green);
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.4rem;
+  margin: 0.5rem 0 1.25rem;
+}
+
+.weekday,
+.day {
+  text-align: center;
+  padding: 0.65rem 0.2rem;
+}
+
+.weekday {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.day {
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.day.open {
+  background: var(--racing-green);
+  color: var(--cream);
+}
+
+.day.closed,
+.day.empty {
+  color: #9aa39d;
+}
+
+.slots {
+  display: grid;
+  gap: 0.7rem;
+  margin: 1rem 0;
+}
+
+.slot {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.9rem 1rem;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+}
+
+.slot span {
+  display: block;
+  color: var(--muted);
+}
+
+.demand {
+  display: inline-block;
+  margin: 0.3rem 0;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  background: #1d4f91;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.info {
+  margin: 0.75rem 0 0.25rem;
+}
+
+.info summary {
+  cursor: pointer;
+  color: #1d4f91;
+  font-weight: 600;
+}
+
+.slot.high-demand {
+  box-shadow: inset 3px 0 0 #1d4f91;
+}
+
+.slot.taken,
+.slot.closed {
+  background: #f3efe6;
+}
+
+.slot form {
+  margin: 0;
+}
+
+.error {
+  color: #9b2c2c;
+}
+
+@media (max-width: 720px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+
+  .tabs {
+    flex-direction: row;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  main {
+    width: calc(100% - 2rem);
+  }
+
+  .option-grid {
+    grid-template-columns: 1fr;
+  }
+}

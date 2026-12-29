@@ -149,8 +149,8 @@ def booking_block_reason(item_name, day, start, own_bookings, now):
     first_day, last_day = booking_window()
     if day < first_day or day > last_day:
         return "This day is outside the booking window."
-    if session_start(day, start) < now + timedelta(hours=2):
-        return "Booking closes 2 hours before this session."
+    if session_start(day, start) <= now:
+        return "This session has already started."
 
     own_starts = [own_start for own_start, _own_end in own_bookings]
     booked_high_demand = any(

@@ -28,7 +28,7 @@ cd ..
 9. Use Dark mode in the top right if you want a darker screen. The site remembers that choice. Dark mode keeps the British racing green buttons.
 10. The top row has Home, My bookings, Availability, and Rules.
 11. On Home, open an item card. Then pick a day and book a time. PlayStation and Comfy corner sessions are 2 hours. Peloton bike and treadmill sessions are 1 hour.
-12. My bookings lists your upcoming sessions. Open one to see that day, or cancel it there.
+12. My bookings lists your upcoming sessions. Other sessions opens that day's booking page, or you can cancel the booking there.
 13. Availability has a calendar on the left, item checkboxes under it, and that item's times on the right. Taken times show who booked them. The artwork fills the whole page behind it.
 14. Rules explains high demand and the other booking rules. A blue High demand label means that hour is busy. Booking it means you cannot book that same item again that day.
 15. Stop the site with Ctrl+C.
@@ -60,7 +60,7 @@ This is for the home network. Do not forward port 5000 to the internet.
 - `reservations.db` is the SQLite database. It is created the first time the site starts.
 - `frontend/` is the React app: login, homepage, bookings, availability, rules, calendar, and day times.
 - `frontend/dist/` is the built React app that the browser opens.
-- `frontend/public/background.jpg` is the family photo beside Home and the login screens. My bookings, Availability, and Rules use topographic artwork from `frontend/public/photos/` as the whole page background. You can replace those files later with other pictures of the same names.
+- `frontend/public/background.jpg` is the family photo beside Home and the login screens. The logged-out Home page and the logged-in Home page each use a different abstract artwork on the right, from `frontend/public/photos/`. My bookings, Availability, and Rules use topographic artwork from that same folder as the whole page background. You can replace those files later with other pictures of the same names.
 - `frontend/public/fonts/` holds the Plus Jakarta Sans font files used by the screens.
 - `.venv` is the private Python environment for this project.
 - `pi/install.sh` installs the site on the Raspberry Pi and starts it on the home network.

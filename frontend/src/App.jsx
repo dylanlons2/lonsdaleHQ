@@ -42,6 +42,11 @@ function pageArtwork(pageName) {
   return "";
 }
 
+function homeArtwork(pageName, loggedIn) {
+  if (pageName !== "home") return "";
+  return loggedIn ? "/photos/home-logged-in.jpg" : "/photos/home-logged-out.jpg";
+}
+
 function monthsForDays(days) {
   if (!days.length) return [];
   const open = new Set(days.map((day) => day.iso));
@@ -189,6 +194,10 @@ export default function App() {
     go(item.path);
   }
 
+  const pageName = shownPage(route, me);
+  const artwork = pageArtwork(pageName);
+  const landingArt = homeArtwork(pageName, me.logged_in);
+
   return (
     <div className="app">
       <header className="site-header">
@@ -267,19 +276,24 @@ export default function App() {
       </header>
 
       <div
-        className={pageArtwork(shownPage(route, me)) ? `stage stage-art stage-${shownPage(route, me)}` : "stage"}
-        style={
-          pageArtwork(shownPage(route, me))
-            ? { backgroundImage: `url("${pageArtwork(shownPage(route, me))}")` }
-            : undefined
+        className={
+          artwork
+            ? `stage stage-art stage-${pageName}`
+            : landingArt
+              ? `stage stage-home ${me.logged_in ? "stage-home-in" : "stage-home-out"}`
+              : "stage"
         }
+        style={artwork ? { backgroundImage: `url("${artwork}")` } : undefined}
       >
-        {pageArtwork(shownPage(route, me)) ? null : (
+        {artwork ? null : (
           <aside className="photo" aria-hidden="true">
             <img src="/background.jpg?v=family" alt="" />
           </aside>
         )}
-        <main className={shownPage(route, me) === "availability" ? "wide" : ""}>
+        <main
+          className={pageName === "availability" ? "wide" : ""}
+          style={landingArt ? { backgroundImage: `url("${landingArt}")` } : undefined}
+        >
           <Page
             route={route}
             me={me}
@@ -542,21 +556,30 @@ function BookingsPage({ me, go }) {
                 <span>{booking.day_label}</span>
                 <span>{booking.time_label}</span>
               </button>
-              <button
-                className="secondary"
-                type="button"
-                onClick={async () => {
-                  setBookingError("");
-                  try {
-                    await cancelBooking(booking.id);
-                    await loadBookings();
-                  } catch (error) {
-                    setBookingError(error.message);
-                  }
-                }}
-              >
-                Cancel
-              </button>
+              <div className="booking-actions">
+                <button
+                  className="secondary"
+                  type="button"
+                  onClick={() => go(`/book/${booking.item_id}/${booking.day}`)}
+                >
+                  Other sessions
+                </button>
+                <button
+                  className="secondary"
+                  type="button"
+                  onClick={async () => {
+                    setBookingError("");
+                    try {
+                      await cancelBooking(booking.id);
+                      await loadBookings();
+                    } catch (error) {
+                      setBookingError(error.message);
+                    }
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -728,7 +751,7 @@ function RulesPage() {
       <h3>Who can book</h3>
       <p>Each person has their own password. Only one person can use an item at a time. You can cancel your own booking at any time. Switching to someone else's account needs their password.</p>
       <h3>When you can book</h3>
-      <p>A session can be booked only if it starts at least 2 hours from now. You can book today and the next 7 days.</p>
+      <p>You can book today and the next 7 days. A session can be booked until it starts.</p>
       <h3>Daily limit</h3>
       <p>You may book 2 sessions of the same item on the same day. Those 2 sessions cannot be back to back.</p>
       <h3>High demand</h3>
@@ -843,9 +866,9 @@ function DayPage({ itemId, day, me, go }) {
       </p>
       {message ? <p className="error">{message}</p> : null}
       <p>
-        Each session is {page.session_hours === 1 ? "1 hour" : "2 hours"}. A session must
-        start at least 2 hours from now. You can book 2 sessions of this item today, and
-        they cannot be back to back.
+        Each session is {page.session_hours === 1 ? "1 hour" : "2 hours"}. You can book a
+        session until it starts. You can book 2 sessions of this item today, and they
+        cannot be back to back.
       </p>
       <details className="info">
         <summary>What does high demand mean?</summary>

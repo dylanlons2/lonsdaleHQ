@@ -400,51 +400,7 @@ def api_bookings():
 
 
 def availability_slots(item_id, item_name, member_id, day):
-    connection = get_db()
-    rows = connection.execute(
-        """
-        SELECT reservations.start_time, reservations.end_time,
-               reservations.member_id, members.name
-        FROM reservations
-        JOIN members ON members.id = reservations.member_id
-        WHERE reservations.item_id = ? AND reservations.day = ?
-        """,
-        (item_id, day.isoformat()),
-    ).fetchall()
-    connection.close()
-
-    slots = []
-    for start, end, label in sessions_for_item(item_name):
-        row = next(
-            (
-                booked
-                for booked in rows
-                if times_overlap(start, end, booked["start_time"], booked["end_time"])
-            ),
-            None,
-        )
-        if row:
-            mine = row["member_id"] == member_id
-            slots.append(
-                {
-                    "start": start,
-                    "label": label,
-                    "state": "taken",
-                    "detail": "Booked by you" if mine else f"Booked by {row['name']}",
-                    "high_demand": is_high_demand(item_name, day, start),
-                }
-            )
-            continue
-        slots.append(
-            {
-                "start": start,
-                "label": label,
-                "state": "free",
-                "detail": "Open",
-                "high_demand": is_high_demand(item_name, day, start),
-            }
-        )
-    return slots
+    return slot_rows(item_id, item_name, member_id, day)
 
 
 @app.get("/api/availability")

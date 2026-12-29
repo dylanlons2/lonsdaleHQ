@@ -604,18 +604,27 @@ function AvailabilityPage({ me, go }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  function load(nextDay) {
-    return getAvailability(nextDay).then((data) => {
-      setPage(data);
-      if (!nextDay) setDay(data.day);
-      setItemId((current) => current || data.items[0]?.id || null);
-    });
+  async function load(nextDay) {
+    const data = await getAvailability(nextDay || undefined);
+    setPage(data);
+    if (!nextDay) setDay(data.day);
+    setItemId((current) => current || data.items[0]?.id || null);
+    return data;
+  }
+
+  async function refreshAvailability(nextDay) {
+    const chosen = nextDay ?? day;
+    try {
+      await load(chosen);
+    } catch (err) {
+      setMessage(err.message);
+    }
   }
 
   useEffect(() => {
     if (!me.member_name) return;
-    setError("");
     setMessage("");
+    setError("");
     load(day).catch((err) => setError(err.message));
   }, [day, me.member_name]);
 
@@ -630,7 +639,12 @@ function AvailabilityPage({ me, go }) {
   }
 
   const item = page.items.find((entry) => entry.id === itemId) || page.items[0];
-  const slots = bookedOnly ? item.slots.filter((slot) => slot.state === "taken") : item.slots;
+  if (!item) {
+    return <section className="panel">No items are available.</section>;
+  }
+  const slots = bookedOnly
+    ? item.slots.filter((slot) => slot.state === "taken")
+    : item.slots;
   const months = monthsForDays(page.days);
 
   return (
@@ -699,7 +713,8 @@ function AvailabilityPage({ me, go }) {
       <section className="panel">
         <h2>{item.name}</h2>
         <p>
-          {page.day_label}. Open times can be booked here. Taken times show who has them.
+          {page.day_label}. Open times can be booked here until they start. Taken times show who
+          has them.
         </p>
         {message ? <p className="error">{message}</p> : null}
         <div className="slots">
@@ -724,20 +739,42 @@ function AvailabilityPage({ me, go }) {
                       setMessage("");
                       try {
                         await bookSession(item.id, page.day, slot.start);
-                        await load(page.day);
+                        await refreshAvailability(page.day);
                       } catch (err) {
                         setMessage(err.message);
-                        await load(page.day);
+                        await refreshAvailability(page.day);
                       }
                     }}
                   >
                     Book
                   </button>
                 ) : null}
+                {slot.can_cancel ? (
+                  <button
+                    className="secondary"
+                    type="button"
+                    onClick={async () => {
+                      setMessage("");
+                      try {
+                        await cancelBooking(slot.reservation_id);
+                        await refreshAvailability(page.day);
+                      } catch (err) {
+                        setMessage(err.message);
+                        await refreshAvailability(page.day);
+                      }
+                    }}
+                  >
+                    Cancel
+                  </button>
+                ) : null}
               </div>
             ))
           ) : (
-            <p>Nothing is booked for this item on this day.</p>
+            <p>
+              {bookedOnly
+                ? "No booked times for this item on this day."
+                : "No sessions to show for this item on this day."}
+            </p>
           )}
         </div>
         <button className="text-link" type="button" onClick={() => go(`/book/${item.id}/${page.day}`)}>

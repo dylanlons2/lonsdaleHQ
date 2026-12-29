@@ -60,7 +60,7 @@ This is for the home network. Do not forward port 5000 to the internet.
 - `reservations.db` is the SQLite database. It is created the first time the site starts.
 - `frontend/` is the React app: login, homepage, bookings, availability, rules, calendar, and day times.
 - `frontend/dist/` is the built React app that the browser opens.
-- `frontend/public/background.jpg` is the family photo beside Home and the login screens. The logged-out Home page and the logged-in Home page each use a different abstract artwork on the right, from `frontend/public/photos/`. My bookings, Availability, and Rules use topographic artwork from that same folder as the whole page background. You can replace those files later with other pictures of the same names.
+- `frontend/public/background.jpg` is the family photo on the logged-out welcome page. The logged-in Home page uses `frontend/public/photos/home-logged-in.jpg` as the whole page background. My bookings, Availability, and Rules use topographic artwork from `frontend/public/photos/` as the whole page background. You can replace those files later with other pictures of the same names.
 - `frontend/public/fonts/` holds the Plus Jakarta Sans font files used by the screens.
 - `.venv` is the private Python environment for this project.
 - `pi/install.sh` installs the site on the Raspberry Pi and starts it on the home network.

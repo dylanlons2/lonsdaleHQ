@@ -230,8 +230,12 @@ main {
   padding: 2.2rem 1.6rem 2.8rem;
 }
 
+.stage-plain,
 .stage-art {
   grid-template-columns: 1fr;
+}
+
+.stage-art {
   background-color: var(--photo);
   background-position: center;
   background-size: cover;
@@ -402,23 +406,6 @@ main.wide {
 .booking-list {
   display: grid;
   gap: 0.55rem;
-}
-
-.stage-home main {
-  width: 100%;
-  max-width: none;
-  min-height: calc(100vh - 4.2rem);
-  background-color: var(--photo);
-  background-position: center;
-  background-size: cover;
-  background-repeat: no-repeat;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.stage-home main > * {
-  width: min(42rem, 100%);
 }
 
 .stage-home .welcome {
@@ -710,10 +697,6 @@ button.secondary {
 }
 
 @media (max-width: 900px) {
-  .stage-home main {
-    min-height: auto;
-  }
-
   .site-header {
     grid-template-columns: 1fr auto;
   }

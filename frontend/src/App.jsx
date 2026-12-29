@@ -43,8 +43,8 @@ function pageArtwork(pageName) {
 }
 
 function homeArtwork(pageName, loggedIn) {
-  if (pageName !== "home") return "";
-  return loggedIn ? "/photos/home-logged-in.jpg" : "/photos/home-logged-out.jpg";
+  if (pageName !== "home" || !loggedIn) return "";
+  return "/photos/home-logged-in.jpg";
 }
 
 function monthsForDays(days) {
@@ -195,8 +195,8 @@ export default function App() {
   }
 
   const pageName = shownPage(route, me);
-  const artwork = pageArtwork(pageName);
-  const landingArt = homeArtwork(pageName, me.logged_in);
+  const artwork = pageArtwork(pageName) || homeArtwork(pageName, me.logged_in);
+  const showFamilyPhoto = pageName === "home" && !me.logged_in;
 
   return (
     <div className="app">
@@ -279,21 +279,18 @@ export default function App() {
         className={
           artwork
             ? `stage stage-art stage-${pageName}`
-            : landingArt
-              ? `stage stage-home ${me.logged_in ? "stage-home-in" : "stage-home-out"}`
-              : "stage"
+            : showFamilyPhoto
+              ? "stage"
+              : "stage stage-plain"
         }
         style={artwork ? { backgroundImage: `url("${artwork}")` } : undefined}
       >
-        {artwork ? null : (
+        {showFamilyPhoto ? (
           <aside className="photo" aria-hidden="true">
             <img src="/background.jpg?v=family" alt="" />
           </aside>
-        )}
-        <main
-          className={pageName === "availability" ? "wide" : ""}
-          style={landingArt ? { backgroundImage: `url("${landingArt}")` } : undefined}
-        >
+        ) : null}
+        <main className={pageName === "availability" ? "wide" : ""}>
           <Page
             route={route}
             me={me}

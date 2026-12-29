@@ -5,6 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>LonsdaleHQ</title>
     <link rel="preload" as="image" href="/background.jpg?v=family" />
+    <script>
+      try {
+        if (localStorage.getItem("lonsdalehq-theme") === "dark") {
+          document.documentElement.dataset.theme = "dark";
+        }
+      } catch (error) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

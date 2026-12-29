@@ -25,10 +25,13 @@ cd ..
 6. Later visits ask for that same password.
 7. The homepage says log in to get started.
 8. After login, choose your profile in the top right.
-9. Use the logos on the left, or the homepage cards, to open an item. Then pick a day and book a time. PlayStation and Comfy corner sessions are 2 hours. Peloton bike and treadmill sessions are 1 hour.
-10. On the homepage, open a booking from Your bookings to see that day, or cancel it there.
-11. A blue High demand label means that hour is busy. Booking it means you cannot book that same item again that day.
-12. Stop the site with Ctrl+C.
+9. Use Dark mode in the top right if you want a darker screen. The site remembers that choice.
+10. The top row has Home, My bookings, Availability, and Rules.
+11. On Home, open an item card. Then pick a day and book a time. PlayStation and Comfy corner sessions are 2 hours. Peloton bike and treadmill sessions are 1 hour.
+12. My bookings lists your upcoming sessions. Open one to see that day, or cancel it there.
+13. Availability shows who has each session, including other people's bookings.
+14. Rules explains high demand and the other booking rules. A blue High demand label means that hour is busy. Booking it means you cannot book that same item again that day.
+15. Stop the site with Ctrl+C.
 
 ## Run it on the Raspberry Pi
 
@@ -55,7 +58,7 @@ This is for the home network. Do not forward port 5000 to the internet.
 - `schema.sql` creates the database tables.
 - `seed.sql` adds Dylan, Harry, Mark, Rachel, Ella, and the four items.
 - `reservations.db` is the SQLite database. It is created the first time the site starts.
-- `frontend/` is the React app: login, homepage, calendar, and day times.
+- `frontend/` is the React app: login, homepage, bookings, availability, rules, calendar, and day times.
 - `frontend/dist/` is the built React app that the browser opens.
 - `frontend/public/background.jpg` is the family photo beside the booking screens. You can replace this file later with another photo of the same name.
 - `frontend/public/fonts/` holds the Plus Jakarta Sans font files used by the screens.

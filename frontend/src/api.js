@@ -47,6 +47,11 @@ export function getBookings() {
   return request("/api/bookings");
 }
 
+export function getAvailability(day) {
+  const query = day ? `?day=${encodeURIComponent(day)}` : "";
+  return request(`/api/availability${query}`);
+}
+
 export function getCalendar(itemId) {
   return request(`/api/calendar?item_id=${itemId}`);
 }

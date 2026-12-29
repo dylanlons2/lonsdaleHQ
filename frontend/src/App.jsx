@@ -3,6 +3,7 @@ import {
   bookSession,
   cancelBooking,
   chooseProfile,
+  getAvailability,
   getBookings,
   getCalendar,
   getDay,
@@ -11,6 +12,29 @@ import {
   logout,
   setupPassword,
 } from "./api.js";
+
+const THEME_KEY = "lonsdalehq-theme";
+const NAV_ITEMS = [
+  { name: "home", path: "/", label: "Home" },
+  { name: "bookings", path: "/bookings", label: "My bookings" },
+  { name: "availability", path: "/availability", label: "Availability" },
+  { name: "rules", path: "/rules", label: "Rules" },
+];
+
+function readTheme() {
+  try {
+    return localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+  } catch (error) {
+    return "light";
+  }
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch (error) {}
+}
 
 function usePath() {
   const [path, setPath] = useState(window.location.pathname);
@@ -37,6 +61,9 @@ function parseRoute(path) {
   const parts = path.split("/").filter(Boolean);
   if (parts[0] === "login") return { name: "login" };
   if (parts[0] === "setup") return { name: "setup" };
+  if (parts[0] === "bookings") return { name: "bookings" };
+  if (parts[0] === "availability") return { name: "availability" };
+  if (parts[0] === "rules") return { name: "rules" };
   if (parts[0] === "book" && parts[1] && parts[2]) {
     return { name: "day", itemId: Number(parts[1]), day: parts[2] };
   }
@@ -46,18 +73,30 @@ function parseRoute(path) {
   return { name: "home" };
 }
 
+function navIsActive(route, name) {
+  if (name === "home") {
+    return route.name === "home" || route.name === "calendar" || route.name === "day";
+  }
+  return route.name === name;
+}
+
 export default function App() {
   const [path, go] = usePath();
   const route = parseRoute(path);
   const [me, setMe] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [theme, setTheme] = useState(readTheme);
 
   async function refreshMe() {
     const next = await getMe();
     setMe(next);
     return next;
   }
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     refreshMe().catch((error) => setLoadError(error.message));
@@ -83,16 +122,12 @@ export default function App() {
     go("/");
   }
 
-  function openItem(itemId) {
-    if (!me.logged_in) {
+  function openNav(item) {
+    if (item.name !== "home" && item.name !== "rules" && !me.logged_in) {
       go("/login");
       return;
     }
-    if (!me.member_name) {
-      go("/");
-      return;
-    }
-    go(`/book/${itemId}`);
+    go(item.path);
   }
 
   return (
@@ -102,69 +137,71 @@ export default function App() {
           LonsdaleHQ
         </button>
         <nav className="nav">
-          <button
-            type="button"
-            className={route.name === "home" ? "active" : ""}
-            onClick={() => go("/")}
-          >
-            Home
-          </button>
-          {me.items.map((item) => (
+          {NAV_ITEMS.map((item) => (
             <button
-              key={item.id}
+              key={item.name}
               type="button"
-              className={route.itemId === item.id ? "active" : ""}
-              onClick={() => openItem(item.id)}
+              className={navIsActive(route, item.name) ? "active" : ""}
+              onClick={() => openNav(item)}
             >
-              {item.name}
+              {item.label}
             </button>
           ))}
         </nav>
-        <div className="profile">
-          {me.logged_in ? (
-            <>
-              <button
-                className="profile-button"
-                type="button"
-                onClick={() => setMenuOpen((open) => !open)}
-              >
-                {me.member_name || "Choose profile"}
-              </button>
-              {menuOpen ? (
-                <div className="profile-menu">
-                  {me.members.map((member) => (
+        <div className="header-actions">
+          <button
+            className="theme-toggle"
+            type="button"
+            onClick={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
+          >
+            {theme === "dark" ? "Light mode" : "Dark mode"}
+          </button>
+          <div className="profile">
+            {me.logged_in ? (
+              <>
+                <button
+                  className="profile-button"
+                  type="button"
+                  onClick={() => setMenuOpen((open) => !open)}
+                >
+                  {me.member_name || "Choose profile"}
+                </button>
+                {menuOpen ? (
+                  <div className="profile-menu">
+                    {me.members.map((member) => (
+                      <button
+                        key={member.id}
+                        type="button"
+                        className={member.id === me.member_id ? "active" : ""}
+                        onClick={async () => {
+                          await chooseProfile(member.id);
+                          await refreshMe();
+                          setMenuOpen(false);
+                        }}
+                      >
+                        {member.name}
+                      </button>
+                    ))}
                     <button
-                      key={member.id}
                       type="button"
-                      className={member.id === me.member_id ? "active" : ""}
+                      className="menu-logout"
                       onClick={async () => {
-                        await chooseProfile(member.id);
+                        await logout();
                         await refreshMe();
-                        setMenuOpen(false);
+                        go("/");
                       }}
                     >
-                      {member.name}
+                      Log out
                     </button>
-                  ))}
-                  <button
-                    type="button"
-                    className="menu-logout"
-                    onClick={async () => {
-                      await logout();
-                      await refreshMe();
-                      go("/");
-                    }}
-                  >
-                    Log out
-                  </button>
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <button className="login-link" type="button" onClick={() => go("/login")}>
-              Log in
-            </button>
-          )}
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <button className="login-link" type="button" onClick={() => go("/login")}>
+                Log in
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
@@ -197,9 +234,12 @@ function Page({ route, me, go, refreshMe, afterAuth }) {
       <LoginPage afterAuth={afterAuth} />
     );
   }
+  if (route.name === "rules") {
+    return <RulesPage />;
+  }
   if (route.name === "login" || !me.logged_in) {
-    if (route.name === "home" && !me.logged_in && !me.needs_setup) {
-      return <HomePage me={me} go={go} />;
+    if ((route.name === "home" || route.name === "rules") && !me.logged_in && !me.needs_setup) {
+      return route.name === "rules" ? <RulesPage /> : <HomePage me={me} go={go} />;
     }
     if (!me.logged_in) {
       return me.needs_setup ? (
@@ -208,6 +248,12 @@ function Page({ route, me, go, refreshMe, afterAuth }) {
         <LoginPage afterAuth={afterAuth} />
       );
     }
+  }
+  if (route.name === "bookings") {
+    return <BookingsPage me={me} go={go} />;
+  }
+  if (route.name === "availability") {
+    return <AvailabilityPage me={me} go={go} />;
   }
   if (route.name === "calendar") {
     return <CalendarPage itemId={route.itemId} me={me} go={go} />;
@@ -294,25 +340,16 @@ function LoginPage({ afterAuth }) {
   );
 }
 
+function NeedProfile() {
+  return (
+    <section className="start">
+      <h2>Choose your profile</h2>
+      <p>Use the profile menu in the top right to see your options and bookings.</p>
+    </section>
+  );
+}
+
 function HomePage({ me, go }) {
-  const [bookings, setBookings] = useState([]);
-  const [bookingError, setBookingError] = useState("");
-
-  function loadBookings() {
-    return getBookings()
-      .then((data) => setBookings(data.bookings))
-      .catch(() => setBookings([]));
-  }
-
-  useEffect(() => {
-    if (!me.member_name) {
-      setBookings([]);
-      return;
-    }
-    setBookingError("");
-    loadBookings();
-  }, [me.member_id, me.member_name]);
-
   return (
     <>
       <section className="welcome">
@@ -334,10 +371,7 @@ function HomePage({ me, go }) {
           </button>
         </section>
       ) : !me.member_name ? (
-        <section className="start">
-          <h2>Choose your profile</h2>
-          <p>Use the profile menu in the top right to see your options and bookings.</p>
-        </section>
+        <NeedProfile />
       ) : (
         <>
           <section className="start">
@@ -357,46 +391,193 @@ function HomePage({ me, go }) {
             </div>
           </section>
           <section className="start">
-            <h2>Your bookings</h2>
-            {bookingError ? <p className="error">{bookingError}</p> : null}
-            {bookings.length ? (
-              <div className="booking-list">
-                {bookings.map((booking) => (
-                  <div className="booking-row" key={booking.id}>
-                    <button
-                      className="booking-open"
-                      type="button"
-                      onClick={() => go(`/book/${booking.item_id}/${booking.day}`)}
-                    >
-                      <strong>{booking.item_name}</strong>
-                      <span>{booking.day_label}</span>
-                      <span>{booking.time_label}</span>
-                    </button>
-                    <button
-                      className="secondary"
-                      type="button"
-                      onClick={async () => {
-                        setBookingError("");
-                        try {
-                          await cancelBooking(booking.id);
-                          await loadBookings();
-                        } catch (error) {
-                          setBookingError(error.message);
-                        }
-                      }}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p>You have no bookings yet.</p>
-            )}
+            <h2>See the family schedule</h2>
+            <p>Availability shows who has each session. My bookings is only yours.</p>
+            <div className="home-links">
+              <button className="primary" type="button" onClick={() => go("/availability")}>
+                Availability
+              </button>
+              <button className="secondary" type="button" onClick={() => go("/bookings")}>
+                My bookings
+              </button>
+              <button className="text-link" type="button" onClick={() => go("/rules")}>
+                Read the rules
+              </button>
+            </div>
           </section>
         </>
       )}
     </>
+  );
+}
+
+function BookingsPage({ me, go }) {
+  const [bookings, setBookings] = useState([]);
+  const [bookingError, setBookingError] = useState("");
+  const [loaded, setLoaded] = useState(false);
+
+  function loadBookings() {
+    return getBookings()
+      .then((data) => {
+        setBookings(data.bookings);
+        setBookingError("");
+        setLoaded(true);
+      })
+      .catch((error) => {
+        setBookingError(error.message);
+        setLoaded(true);
+      });
+  }
+
+  useEffect(() => {
+    if (!me.member_name) {
+      setBookings([]);
+      setLoaded(false);
+      return;
+    }
+    setLoaded(false);
+    loadBookings();
+  }, [me.member_id, me.member_name]);
+
+  if (!me.member_name) {
+    return <NeedProfile />;
+  }
+
+  return (
+    <section className="panel">
+      <h2>My bookings</h2>
+      <p>{me.member_name}, these are your upcoming sessions. You can cancel any of them.</p>
+      {bookingError ? <p className="error">{bookingError}</p> : null}
+      {!loaded ? <p>Loading bookings…</p> : null}
+      {loaded && !bookingError && bookings.length ? (
+        <div className="booking-list">
+          {bookings.map((booking) => (
+            <div className="booking-row" key={booking.id}>
+              <button
+                className="booking-open"
+                type="button"
+                onClick={() => go(`/book/${booking.item_id}/${booking.day}`)}
+              >
+                <strong>{booking.item_name}</strong>
+                <span>{booking.day_label}</span>
+                <span>{booking.time_label}</span>
+              </button>
+              <button
+                className="secondary"
+                type="button"
+                onClick={async () => {
+                  setBookingError("");
+                  try {
+                    await cancelBooking(booking.id);
+                    await loadBookings();
+                  } catch (error) {
+                    setBookingError(error.message);
+                  }
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {loaded && !bookingError && !bookings.length ? <p>You have no upcoming bookings.</p> : null}
+    </section>
+  );
+}
+
+function AvailabilityPage({ me, go }) {
+  const [day, setDay] = useState("");
+  const [page, setPage] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!me.member_name) return;
+    setError("");
+    getAvailability(day)
+      .then((data) => {
+        setPage(data);
+        if (!day) setDay(data.day);
+      })
+      .catch((err) => setError(err.message));
+  }, [day, me.member_name]);
+
+  if (!me.member_name) {
+    return <NeedProfile />;
+  }
+  if (error) {
+    return <section className="panel error">{error}</section>;
+  }
+  if (!page) {
+    return <section className="panel">Loading availability…</section>;
+  }
+
+  return (
+    <section className="panel">
+      <h2>Availability</h2>
+      <p>See who has each session on {page.day_label}. Open times can still be booked from Home.</p>
+      <div className="day-pills">
+        {page.days.map((entry) => (
+          <button
+            key={entry.iso}
+            type="button"
+            className={entry.iso === page.day ? "active" : ""}
+            onClick={() => setDay(entry.iso)}
+          >
+            {entry.label}
+          </button>
+        ))}
+      </div>
+      {page.items.map((item) => (
+        <div className="availability-item" key={item.id}>
+          <div className="availability-head">
+            <h2>{item.name}</h2>
+            <button className="text-link" type="button" onClick={() => go(`/book/${item.id}/${page.day}`)}>
+              Book this item
+            </button>
+          </div>
+          <div className="slots">
+            {item.slots.map((slot) => (
+              <div
+                className={`slot ${slot.state}${slot.high_demand ? " high-demand" : ""}`}
+                key={`${item.id}-${slot.start}`}
+              >
+                <div className="slot-copy">
+                  <div className="slot-title">
+                    <strong>{slot.label}</strong>
+                    {slot.high_demand ? <span className="demand">High demand</span> : null}
+                  </div>
+                  <span>{slot.detail}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function RulesPage() {
+  return (
+    <section className="panel rules">
+      <h2>Rules</h2>
+      <p>These are the booking rules for LonsdaleHQ.</p>
+      <h3>Sessions</h3>
+      <p>The day runs from 6:00 AM to midnight. PlayStation and Comfy corner sessions are 2 hours. Peloton bike and treadmill sessions are 1 hour.</p>
+      <h3>Who can book</h3>
+      <p>Only one person can use an item at a time. You can cancel your own booking at any time.</p>
+      <h3>When you can book</h3>
+      <p>A session can be booked only if it starts at least 2 hours from now. You can book today and the next 7 days.</p>
+      <h3>Daily limit</h3>
+      <p>You may book 2 sessions of the same item on the same day. Those 2 sessions cannot be back to back.</p>
+      <h3>High demand</h3>
+      <p>
+        A blue High demand label marks PlayStation on Friday from 6:00 PM to midnight. If you book a
+        high-demand hour, you cannot book PlayStation again that day. If you already booked
+        PlayStation that Friday, you cannot also book a high-demand hour.
+      </p>
+    </section>
   );
 }
 
@@ -412,12 +593,7 @@ function CalendarPage({ itemId, me, go }) {
   }, [itemId, me.member_name]);
 
   if (!me.member_name) {
-    return (
-      <section className="start">
-        <h2>Choose your profile</h2>
-        <p>Use the profile menu in the top right to see your options and bookings.</p>
-      </section>
-    );
+    return <NeedProfile />;
   }
   if (error) {
     return <section className="panel error">{error}</section>;
@@ -490,12 +666,7 @@ function DayPage({ itemId, day, me, go }) {
   }, [itemId, day, me.member_name]);
 
   if (!me.member_name) {
-    return (
-      <section className="start">
-        <h2>Choose your profile</h2>
-        <p>Use the profile menu in the top right to see your options and bookings.</p>
-      </section>
-    );
+    return <NeedProfile />;
   }
   if (error) {
     return <section className="panel error">{error}</section>;

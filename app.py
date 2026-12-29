@@ -358,11 +358,10 @@ def api_bookings():
                reservations.end_time, items.name AS item_name
         FROM reservations
         JOIN items ON items.id = reservations.item_id
-        WHERE reservations.member_id = ?
-        ORDER BY reservations.day DESC, reservations.start_time DESC
-        LIMIT 8
+        WHERE reservations.member_id = ? AND reservations.day >= ?
+        ORDER BY reservations.day ASC, reservations.start_time ASC
         """,
-        (session["member_id"],),
+        (session["member_id"], date.today().isoformat()),
     ).fetchall()
     connection.close()
     bookings = []
@@ -379,6 +378,99 @@ def api_bookings():
             }
         )
     return jsonify({"bookings": bookings})
+
+
+def availability_slots(item_id, item_name, member_id, day):
+    connection = get_db()
+    rows = connection.execute(
+        """
+        SELECT reservations.start_time, reservations.end_time,
+               reservations.member_id, members.name
+        FROM reservations
+        JOIN members ON members.id = reservations.member_id
+        WHERE reservations.item_id = ? AND reservations.day = ?
+        """,
+        (item_id, day.isoformat()),
+    ).fetchall()
+    connection.close()
+
+    slots = []
+    for start, end, label in sessions_for_item(item_name):
+        row = next(
+            (
+                booked
+                for booked in rows
+                if times_overlap(start, end, booked["start_time"], booked["end_time"])
+            ),
+            None,
+        )
+        if row:
+            mine = row["member_id"] == member_id
+            slots.append(
+                {
+                    "start": start,
+                    "label": label,
+                    "state": "taken",
+                    "detail": "Booked by you" if mine else f"Booked by {row['name']}",
+                    "high_demand": is_high_demand(item_name, day, start),
+                }
+            )
+            continue
+        slots.append(
+            {
+                "start": start,
+                "label": label,
+                "state": "free",
+                "detail": "Open",
+                "high_demand": is_high_demand(item_name, day, start),
+            }
+        )
+    return slots
+
+
+@app.get("/api/availability")
+def api_availability():
+    blocked = booking_error()
+    if blocked:
+        return blocked
+
+    first_day, last_day = booking_window()
+    chosen = parse_day(request.args.get("day", "")) or first_day
+    if chosen < first_day or chosen > last_day:
+        return jsonify({"error": "That day is outside the booking window."}), 400
+
+    connection = get_db()
+    items = connection.execute("SELECT id, name FROM items ORDER BY id").fetchall()
+    connection.close()
+
+    days = []
+    current = first_day
+    while current <= last_day:
+        days.append(
+            {
+                "iso": current.isoformat(),
+                "label": current.strftime("%a %-d %b"),
+            }
+        )
+        current += timedelta(days=1)
+
+    return jsonify(
+        {
+            "day": chosen.isoformat(),
+            "day_label": chosen.strftime("%A %-d %B"),
+            "days": days,
+            "items": [
+                {
+                    **item_payload(item),
+                    "session_hours": session_hours(item["name"]),
+                    "slots": availability_slots(
+                        item["id"], item["name"], session["member_id"], chosen
+                    ),
+                }
+                for item in items
+            ],
+        }
+    )
 
 
 @app.get("/api/calendar")

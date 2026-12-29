@@ -1,0 +1,6 @@
+.venv/
+reservations.db
+.flask_secret
+__pycache__/
+frontend/node_modules/
+frontend/dist/
